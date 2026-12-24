@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牵风浮岛 · Kite Archipelago</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:#fffae1;background:#34627e;font:14px system-ui;user-select:none}
+canvas{display:block;touch-action:none;cursor:grab}
+#splash{display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle at 50% 45%,#fff2b1 0 6%,transparent 6.2%),linear-gradient(#689bc0,#ffc8ad 47%,#ed9792 54%,#4777a2);letter-spacing:.3em;text-shadow:0 2px 8px #754257}
+#splash i{display:block;width:42px;height:42px;transform:rotate(45deg);background:linear-gradient(45deg,#cf3120 50%,#ff6c35 50%);animation:sway 2s ease-in-out infinite alternate;border:2px solid #ffd676}
+#splash i:after{content:'';position:absolute;left:100%;top:100%;width:55px;height:20px;border-top:2px solid #ae4837;transform:rotate(35deg);transform-origin:left top;border-radius:50%}
+@keyframes sway{to{transform:translate(10px,-14px) rotate(62deg)}}
+#splash b{font:700 42px Songti SC,serif;margin:58px 0 12px}
+</style>
+  <script type="module" crossorigin src="/kite-archipelago-a-web/assets/index-CDIVtRG0.js"></script>
+  <link rel="stylesheet" crossorigin href="/kite-archipelago-a-web/assets/index-IxVl1KTo.css">
+</head>
+<body>
+<div id="splash" role="status"><i></i><b>牵风浮岛</b><span data-loading-text>正在迎风展鸢</span></div>
+<header><h1>牵风浮岛<small>暮<br>風</small></h1>KITE ARCHIPELAGO</header>
+<nav><div id="speed"></div><button id="sound" title="开启风铃声" aria-label="风铃声"><svg viewBox="0 0 24 24"><path d="M4 16h16c-5-6 0-12-8-12s-3 6-8 12M10 19q2 3 4 0M12 4V2"/><path id="mute" d="M3 3l18 18"/></svg></button><button id="home" title="回到风铃台 (R)" aria-label="回到风铃台"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8m-3-2v11h-4v-6h-4v6H6V9"/></svg></button></nav>
+<div id="labels"></div>
+<div id="touch-controls" aria-label="触屏操作">
+<div id="touch-rig"><button data-line="0">金鱼牵岛</button><button data-line="1">燕鸢联动</button><button data-line="2">卸绳复原</button></div>
+<div id="touch-walk"><button data-key="KeyW" aria-label="向前走">↑</button><button data-key="KeyA" aria-label="向左走">←</button><button data-key="KeyS" aria-label="向后走">↓</button><button data-key="KeyD" aria-label="向右走">→</button></div>
+</div>
+<footer><div id="hint"></div><div id="keys">WASD 行走　·　拖动环视　·　滚轮缩放　·　R 回台</div></footer>
+<!-- GAME-LOADING-BOOT:START -->
+<style data-game-loading>
+#splash{position:fixed;inset:0;z-index:2147483647;transition:opacity .32s ease}
+#splash[data-loading-state="done"]{opacity:0;pointer-events:none}
+#splash [data-loading-progress]{display:flex;align-items:center;gap:10px;width:min(240px,64vw);margin-top:12px}
+#splash [data-loading-progress][hidden]{display:none}
+#splash [data-loading-progress] progress{flex:1;height:6px;accent-color:currentColor}
+#splash [data-loading-percent]{font-style:normal;font-size:12px;letter-spacing:.04em;min-width:3em;text-align:right;font-variant-numeric:tabular-nums;opacity:.88}
+#splash [data-loading-retry]{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
+#splash [data-loading-retry][hidden]{display:none}
+#splash [data-loading-error]{margin:0;font-size:13px;opacity:.9;letter-spacing:.04em}
+#splash [data-loading-retry-btn]{appearance:none;border:1px solid currentColor;background:transparent;color:inherit;padding:7px 18px;border-radius:999px;font:inherit;font-size:13px;letter-spacing:.08em;cursor:pointer}
+#splash [data-loading-retry-btn]:hover{opacity:.82}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}}
+</style>
+<script data-game-loading>
+(function(){
+  var el=document.getElementById('splash');
+  if(!el||window.__GAME_LOADING__)return;
+  el.setAttribute('data-loading-state','loading');
+  var textEl=el.querySelector('[data-loading-text]')||el.querySelector('span');
+  if(textEl)textEl.setAttribute('data-loading-text','');
+  var progWrap=el.querySelector('[data-loading-progress]');
+  if(!progWrap){
+    progWrap=document.createElement('div');
+    progWrap.setAttribute('data-loading-progress','');
+    progWrap.hidden=true;
+    progWrap.innerHTML='<progress value="0" max="1" aria-label="加载进度"></progress><em data-loading-percent></em>';
+    el.appendChild(progWrap);
+  }
+  var bar=progWrap.querySelector('progress');
+  var pct=progWrap.querySelector('[data-loading-percent]');
+  var retryWrap=el.querySelector('[data-loading-retry]');
+  if(!retryWrap){
+    retryWrap=document.createElement('div');
+    retryWrap.setAttribute('data-loading-retry','');
+    retryWrap.hidden=true;
+    retryWrap.innerHTML='<p data-loading-error></p><button type="button" data-loading-retry-btn>重新加载</button>';
+    el.appendChild(retryWrap);
+  }
+  var errEl=retryWrap.querySelector('[data-loading-error]');
+  var retryBtn=retryWrap.querySelector('[data-loading-retry-btn]');
+  if(retryBtn){retryBtn.onclick=function(){location.reload();};}
+  var state='loading';
+  var STALL_MS=45000;
+  var slowMsg='加载耗时较长，可点击重试';
+  var slowTimer=0;
+  var lastRatio=-1;
+  var lastMsg=textEl?textEl.textContent:'';
+  function clearSlow(){
+    if(slowTimer){clearTimeout(slowTimer);slowTimer=0;}
+  }
+  function hideSlow(){
+    el.removeAttribute('data-loading-slow');
+    if(errEl&&errEl.textContent===slowMsg)errEl.textContent='';
+    if(state==='loading')retryWrap.hidden=true;
+  }
+  function armSlow(){
+    clearSlow();
+    if(state!=='loading')return;
+    slowTimer=setTimeout(function(){
+      if(state!=='loading')return;
+      el.setAttribute('data-loading-slow','true');
+      if(errEl&&!errEl.textContent)errEl.textContent=slowMsg;
+      retryWrap.hidden=false;
+    },STALL_MS);
+  }
+  function bumpSlow(){
+    hideSlow();
+    armSlow();
+  }
+  armSlow();
+  function cleanup(){
+    clearSlow();
+    window.removeEventListener('error',onErr,true);
+    window.removeEventListener('unhandledrejection',onRej);
+  }
+  function fail(msg){
+    if(state==='done')return;
+    state='error';
+    cleanup();
+    el.removeAttribute('data-loading-slow');
+    el.setAttribute('data-loading-state','error');
+    if(errEl)errEl.textContent=msg||'资源加载失败，请检查网络后重试';
+    retryWrap.hidden=false;
+  }
+  function onErr(e){
+    if(state!=='loading')return;
+    var t=e&&e.target;
+    if(t&&t!==window&&(t.tagName==='SCRIPT'||(t.tagName==='LINK'&&t.rel==='stylesheet'))){
+      fail('核心资源加载失败，请检查网络后重试');
+      return;
+    }
+    if(e&&e.error){fail('游戏启动异常，请点击重新加载');}
+  }
+  function onRej(){
+    if(state!=='loading')return;
+    fail('资源初始化失败，请点击重新加载');
+  }
+  window.addEventListener('error',onErr,true);
+  window.addEventListener('unhandledrejection',onRej);
+  window.__GAME_LOADING__={
+    getState:function(){return state;},
+    setMessage:function(msg){
+      if(state!=='loading'||!msg)return;
+      var s=String(msg);
+      if(textEl)textEl.textContent=s;
+      if(s!==lastMsg){lastMsg=s;bumpSlow();}
+    },
+    setProgress:function(loaded,total,msg){
+      if(state!=='loading')return;
+      var advanced=false;
+      if(msg){
+        var s=String(msg);
+        if(textEl)textEl.textContent=s;
+        if(s!==lastMsg){lastMsg=s;lastRatio=-1;advanced=true;}
+      }
+      if(typeof total==='number'&&total>0&&typeof loaded==='number'&&loaded>=0){
+        var r=Math.max(0,Math.min(1,loaded/total));
+        progWrap.hidden=false;
+        if(bar)bar.value=r;
+        if(pct)pct.textContent=Math.round(r*100)+'%';
+        if(r>lastRatio){lastRatio=r;advanced=true;}
+      }
+      if(advanced)bumpSlow();
+    },
+    fail:fail,
+    ready:function(){
+      if(state!=='loading')return;
+      state='done';
+      cleanup();
+      var remove=function(){if(el.parentNode)el.parentNode.removeChild(el);};
+      var hide=function(){
+        el.setAttribute('data-loading-state','done');
+        el.addEventListener('transitionend',remove,{once:true});
+        setTimeout(remove,500);
+      };
+      if(typeof requestAnimationFrame==='function')requestAnimationFrame(hide);
+      else hide();
+    }
+  };
+})();
+</script>
+<!-- GAME-LOADING-BOOT:END -->
+</body>
+</html>
